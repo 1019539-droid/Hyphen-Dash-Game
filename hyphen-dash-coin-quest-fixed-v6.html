@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Hyphen vs Dash: Coin Quest (One-Blank Only • ES5)</title>
+<style>
+  :root{--ink:#1d2a39;--bg:#f6f9ff;--card:#ffffff;--accent:#3a86ff;--correct:#2a9d8f;--wrong:#e63946;--muted:#6b7a90;--line:#e7eefc;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,"Helvetica Neue","Noto Sans","Apple Color Emoji","Segoe UI Emoji",sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px 16px 96px}
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,rgba(246,249,255,.98),rgba(246,249,255,.92));backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .head-inner{max-width:1000px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .title{display:flex;gap:10px;align-items:center}
+  .logo{font-size:26px}
+  .h1{font-weight:800;font-size:18px}
+  .tab-btn{appearance:none;border:1px solid #d6e1ff;background:#fff;color:var(--ink);padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:700;margin:2px}
+  .tab-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pill{background:#fff;border:1px solid #e6ecfb;border-radius:999px;padding:6px 10px;font-weight:700;display:flex;align-items:center;gap:6px}
+  .pill .emoji{font-size:18px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px;box-shadow:0 6px 18px rgba(58,134,255,.06)}
+  .question-area .q-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .badge{font-size:12px;background:#eef4ff;border:1px solid #d7e3ff;color:#3a4a6a;padding:3px 8px;border-radius:999px;font-weight:700}
+  .progress{height:10px;background:#eef3ff;border-radius:999px;overflow:hidden}
+  .bar{height:10px;width:0;background:linear-gradient(90deg,var(--accent),#7cc6ff)}
+  .question{font-size:20px;line-height:1.5;margin:16px 0;border-left:4px solid #dfe9ff;padding-left:12px}
+  .blank{display:inline-block;min-width:2.2ch;border-bottom:3px dotted #b6c3e6;padding:0 2px;margin:0 4px}
+  .answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+  .answer-btn{appearance:none;border:2px solid #d7e3ff;background:#fff;border-radius:12px;padding:12px;font-size:16px;font-weight:800;cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:center}
+  .answer-btn small{display:block;color:var(--muted);font-weight:700}
+  .answer-btn.correct{border-color:var(--correct);background:#eaf7f4}
+  .answer-btn.wrong{border-color:var(--wrong);background:#fde8eb}
+  .feedback{margin-top:12px;font-weight:700}
+  .feedback.good{color:var(--correct)}
+  .feedback.bad{color:var(--wrong)}
+  .controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .btn{appearance:none;border:none;background:var(--accent);color:#fff;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer}
+  .btn.secondary{background:#fff;border:1px solid #d7e3ff;color:var(--ink)}
+  .hide{display:none !important}
+
+  /* Character Scene */
+  .scene-card{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .scene{position:relative;width:340px;height:260px;border:1px solid var(--line);background:#fff;border-radius:16px;box-shadow:0 6px 18px rgba(58,134,255,.06);overflow:hidden}
+  .ground{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(0deg,#d9f0da,#ebf8ec);border-top:1px solid #d7ecd8}
+  .layer{position:absolute;left:50%;transform:translateX(-50%);text-align:center;line-height:1}
+  .house{font-size:76px;top:24px;opacity:.18}
+  .car{font-size:42px;bottom:50px;left:auto;right:12px;transform:none}
+  .pet{font-size:42px;bottom:50px;left:12px;transform:none}
+  .person{font-size:72px;top:70px}
+  /* Hair oval behind head */
+  .hair{width:64px;height:44px;border-radius:50%/45%;position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:0;display:none}
+  .headwear{font-size:34px;top:48px}
+  .accessory{font-size:28px;top:90px}
+  .top{font-size:36px;top:115px}
+  .bottom{font-size:36px;top:150px}
+  .feet{font-size:30px;top:195px}
+  .scene-legend{font-size:12px;color:#6b7a90}
+
+  /* Shop & Inventory */
+  .filters{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+  .filter{appearance:none;border:1px solid #d6e1ff;background:#fff;color:var(--ink);padding:6px 10px;border-radius:999px;cursor:pointer;font-weight:700}
+  .filter.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .item{border:1px solid #e6ecfb;border-radius:14px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:6px}
+  .item .emoji{font-size:30px}
+  .item .name{font-weight:900}
+  .price{font-weight:800;color:#6b7a90}
+  .inventory{display:flex;flex-direction:column;gap:6px}
+  .inv-row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed #e7eefc;padding:6px 0}
+
+  /* Character Picker Overlay */
+  #charOverlay{position:fixed;inset:0;background:rgba(246,249,255,.98);display:block;z-index:9999}
+  #charBox{max-width:920px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.08);padding:16px}
+  .char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:12px}
+  .char-card{border:2px solid #d7e3ff;border-radius:14px;padding:12px;text-align:center;cursor:pointer;background:#fff}
+  .char-card .emoji{font-size:54px}
+  .char-card:hover{border-color:#3a86ff}
+
+  /* --- Layering order fix --- */
+  .scene .layer { z-index: 3; }      /* default mid */
+  .house, .car, .pet { z-index: 1; } /* background objects */
+  .hair { z-index: 2; }              /* behind head */
+  .person { z-index: 4; }            /* character on top */
+  .headwear { z-index: 5; } /* hat above face */
+  .accessory, .top, .bottom, .feet { z-index: 2; } /* other outfits behind face */
+  /* Shift items down so they do not overlap the face area */
+  .accessory{ top: 120px; }
+  .top{ top: 130px; }
+  .bottom{ top: 165px; }
+  .feet{ top: 205px; }
+
+  /* Remove the green ground box */
+  .ground { display: none !important; }
+
+
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="title">
+      <div class="logo">📝</div>
+      <div class="h1">Hyphen vs Dash: Coin Quest</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="pill" title="Coins"><span class="emoji">🪙</span> <span id="coinCount">0</span></div>
+      <div class="pill" title="Streak"><span class="emoji">🔥</span> <span id="streakCount">0</span></div>
+      <button id="showChar" class="tab-btn">Character</button>
+      <button class="tab-btn active" data-tab="quiz">Quiz</button>
+      <button class="tab-btn" data-tab="shop">Shop</button>
+      <button class="tab-btn" data-tab="inventory">My Stuff</button>
+    </div>
+  </div>
+</header>
+
+<!-- CHARACTER PICKER OVERLAY -->
+<div id="charOverlay" aria-modal="true" role="dialog">
+  <div id="charBox">
+    <h2 style="margin:0">Choose your kid</h2>
+    <p style="margin:6px 0 0;color:#6b7a90">All options are the same kid with different skin tone & hair colour.</p>
+    <div class="char-grid" id="charGrid">
+      <!-- Fallback visible immediately; JS will rebuild -->
+      <div class="char-card"><div class="emoji">🧒🏻</div><div style="font-weight:900;margin-top:6px">Kid A</div><div style="color:#6b7a90;font-size:12px">Light + blond hair</div></div>
+      <div class="char-card"><div class="emoji">🧒🏽</div><div style="font-weight:900;margin-top:6px">Kid B</div><div style="color:#6b7a90;font-size:12px">Medium + brown hair</div></div>
+      <div class="char-card"><div class="emoji">🧒🏿</div><div style="font-weight:900;margin-top:6px">Kid C</div><div style="color:#6b7a90;font-size:12px">Dark + black hair</div></div>
+      <div class="char-card"><div class="emoji">👧🏻</div><div style="font-weight:900;margin-top:6px">Girl A</div><div style="color:#6b7a90;font-size:12px">Light + blond hair</div></div>
+      <div class="char-card"><div class="emoji">👧🏽</div><div style="font-weight:900;margin-top:6px">Girl B</div><div style="color:#6b7a90;font-size:12px">Medium + brown hair</div></div>
+      <div class="char-card"><div class="emoji">👧🏿</div><div style="font-weight:900;margin-top:6px">Girl C</div><div style="color:#6b7a90;font-size:12px">Dark + black hair</div></div>
+      <p style="grid-column:1/-1;color:#6b7a90;font-size:12px;margin:6px 0 0">If this overlay never closes after tapping, open via a direct SharePoint link (try changing <code>?web=1</code> to <code>?download=1</code>).</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- Character Scene -->
+  <section id="sceneCard" class="card scene-card" aria-label="Character">
+    <div>
+      <div class="scene" id="scene" role="img">
+        <div class="layer house" id="layHouse"></div>
+        <div class="layer car" id="layCar"></div>
+        <div class="layer pet" id="layPet"></div>
+
+        <!-- Hair layer (coloured oval behind head) -->
+        <div class="hair" id="layHair"></div>
+
+        <div class="layer person" id="layPerson">🧒</div>
+        <div class="layer headwear" id="layHead"></div>
+        <div class="layer accessory" id="layAcc"></div>
+        <div class="layer top" id="layTop"></div>
+        <div class="layer bottom" id="layBottom"></div>
+        <div class="layer feet" id="layFeet"></div>
+        <div class="ground"></div>
+      </div>
+      <div class="scene-legend">Dress your kid; pets, cars, and houses appear around them.</div>
+    </div>
+    <div style="min-width:260px">
+      <div><strong>Equipped</strong></div>
+      <div id="equipSummary" style="color:#6b7a90;margin-top:6px"></div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <button id="unequipAll" class="btn secondary">Unequip all</button>
+        <button id="resetOutfit" class="btn secondary">Reset outfit</button>
+        <button id="resetScene" class="btn secondary">Reset scene</button>
+        <button id="resetAll" class="btn secondary">Reset all</button>
+        <button id="resetBtn" class="btn secondary">Reset progress</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tutorial -->
+  <section id="tutorial" class="card">
+    <details>
+      <summary><strong>Quick guide:</strong> Hyphen, En dash, Em dash</summary>
+      <div style="margin-top:8px">
+        <p><strong>Hyphen</strong> (-) connects words: <em>well-known</em>, <em>part-time</em>, <em>chocolate-covered</em>.</p>
+        <p><strong>En dash</strong> (–) shows a range or link: <em>1999–2003</em>, <em>pages 5–9</em>, <em>London–Edinburgh</em>.</p>
+        <p><strong>Em dash</strong> (—) adds a break or emphasis: <em>He tried to speak—then stopped.</em></p>
+      </div>
+    </details>
+  </section>
+
+  <!-- Quiz -->
+  <section id="quiz" class="card question-area">
+    <div class="q-header">
+      <div class="badge">Question <span id="qNum">1</span>/<span id="qTotal">0</span></div>
+      <div style="min-width:160px;width:40%">
+        <div class="progress"><div id="progBar" class="bar"></div></div>
+      </div>
+    </div>
+    <div id="qText" class="question" aria-live="polite">Loading…</div>
+    <div class="answers">
+      <button class="answer-btn" data-choice="hyphen" aria-label="Hyphen"><div style="text-align:center"><div style="font-size:28px;line-height:1">-</div><small>Hyphen</small></div></button>
+      <button class="answer-btn" data-choice="en" aria-label="En dash"><div style="text-align:center"><div style="font-size:28px;line-height:1">–</div><small>En dash</small></div></button>
+      <button class="answer-btn" data-choice="em" aria-label="Em dash"><div style="text-align:center"><div style="font-size:28px;line-height:1">—</div><small>Em dash</small></div></button>
+    </div>
+    <div id="feedback" class="feedback" aria-live="polite"></div>
+    <div class="controls">
+      <button id="nextBtn" class="btn" aria-label="Next question">Next</button>
+    </div>
+  </section>
+
+  <!-- Shop -->
+  <section id="shop" class="card hide">
+    <h2 style="margin:0 0 6px">Shop</h2>
+    <p style="margin-top:0;color:#6b7a90">Spend your 🪙 on outfits, pets, cars, and houses.</p>
+    <div class="filters">
+      <button class="filter active" data-cat="all">All</button>
+      <button class="filter" data-cat="clothes">Clothes</button>
+      <button class="filter" data-cat="pets">Pets</button>
+      <button class="filter" data-cat="cars">Cars</button>
+      <button class="filter" data-cat="houses">Houses</button>
+    </div>
+    <div id="shopGrid" class="shop-grid"></div>
+  </section>
+
+  <!-- Inventory -->
+  <section id="inventory" class="card hide">
+    <h2 style="margin:0 0 6px">My Stuff</h2>
+    <p style="margin-top:0;color:#6b7a90">Equip items you own to show them in the scene.</p>
+    <div id="invList" class="inventory"></div>
+  </section>
+
+  <footer style="margin:16px 0 28px;color:#6b7a90;font-size:13px">
+    <div><strong>Scoring:</strong> +1 coin for a correct <em>first attempt</em>. <strong>Streak bonus:</strong> at streak ≥ 3, +1 extra coin (total 2) for first‑try correct.</div>
+    <div>Progress is saved locally on the device.</div>
+  </footer>
+</div>
+
+<script>
+/* ===== Storage shim ===== */
+var storage=(function(){try{var t="__t__";localStorage.setItem(t,"1");localStorage.removeItem(t);return localStorage;}catch(e){return{getItem:function(){return null;},setItem:function(){},removeItem:function(){}};}})();
+
+/* ===== Symbols & Questions (ONE BLANK EACH) ===== */
+var SYMBOLS={hyphen:{char:'-',name:'Hyphen'},en:{char:'–',name:'En dash'},em:{char:'—',name:'Em dash'}};
+
+/* Only questions with exactly ONE "___" remain */
+var QUESTIONS=[
+  /* Hyphen (compound adjectives/prefix clarity) */
+  {text:"She is a well ___ known author.",answer:"hyphen",explain:"Compound adjective: well-known."},
+  {text:"It’s a part ___ time job.",answer:"hyphen",explain:"Compound adjective: part-time."},
+  {text:"Try this sugar ___ free option.",answer:"hyphen",explain:"Compound adjective: sugar-free."},
+  {text:"A world ___ class athlete won the race.",answer:"hyphen",explain:"Compound adjective: world-class."},
+  {text:"The chocolate ___ covered strawberries were delicious.",answer:"hyphen",explain:"Compound adjective: chocolate-covered."},
+  {text:"That’s a record ___ breaking jump.",answer:"hyphen",explain:"Compound adjective: record-breaking."},
+  {text:"They live in a quiet, family ___ friendly neighbourhood.",answer:"hyphen",explain:"Compound adjective: family-friendly."},
+  {text:"The singer is re ___ entering the competition.",answer:"hyphen",explain:"Re-enter (vowel clash)."},
+  {text:"He used a long ___ term plan.",answer:"hyphen",explain:"Long-term."},
+  {text:"A decision ___ making chart helps.",answer:"hyphen",explain:"Decision-making (adjectival)."},
+  {text:"That’s a twenty ___ minute walk.",answer:"hyphen",explain:"Twenty-minute."},
+  {text:"We watched a three ___ hour film.",answer:"hyphen",explain:"Three-hour."},
+  {text:"The ultra ___ modern design stood out.",answer:"hyphen",explain:"Ultra-modern."},
+  {text:"Please use child ___ safe scissors.",answer:"hyphen",explain:"Child-safe."},
+  {text:"It’s a user ___ friendly guide.",answer:"hyphen",explain:"User-friendly."},
+  {text:"A hand ___ made gift.",answer:"hyphen",explain:"Hand-made."},
+
+  /* En dash (ranges/links) */
+  {text:"Read pages 5 ___ 9 for homework.",answer:"en",explain:"Range 5–9: en dash."},
+  {text:"The club is open 10:00 ___ 16:00 on Saturdays.",answer:"en",explain:"Range 10:00–16:00."},
+  {text:"Years 7 ___ 9 will attend the talk.",answer:"en",explain:"Range/link 7–9."},
+  {text:"The London ___ Edinburgh train was late.",answer:"en",explain:"Connection: London–Edinburgh."},
+  {text:"The 2023 ___ 2024 season was exciting.",answer:"en",explain:"Year range 2023–2024."},
+  {text:"Our team won 3 ___ 2 in extra time.",answer:"en",explain:"Score 3–2."},
+  {text:"The teacher ___ pupil ratio improved.",answer:"en",explain:"Relationship: teacher–pupil."},
+  {text:"Open Monday ___ Friday only.",answer:"en",explain:"Range Monday–Friday."},
+  {text:"Temperatures will be 12 ___ 18°C today.",answer:"en",explain:"Range 12–18°C."},
+  {text:"The north ___ south line is closed.",answer:"en",explain:"Direction link north–south."},
+  {text:"The bus runs 08:30 ___ 09:00.",answer:"en",explain:"Range 08:30–09:00."},
+  {text:"The Scotland ___ England match drew crowds.",answer:"en",explain:"Opposition Scotland–England."},
+  {text:"The Edinburgh ___ London flight was delayed.",answer:"en",explain:"Connection: Edinburgh–London."},
+
+  /* Em dash (pauses/asides/emphasis) */
+  {text:"I wanted to help ___ but I arrived too late.",answer:"em",explain:"Break in thought — em dash."},
+  {text:"He opened the box ___ and gasped.",answer:"em",explain:"Dramatic pause — em dash."},
+  {text:"Three things matter ___ effort, kindness, curiosity.",answer:"em",explain:"Em dash can introduce a list."},
+  {text:"They promised to call ___ they never did.",answer:"em",explain:"Sharp contrast — em dash."},
+  {text:"Bring your coat ___ it might snow.",answer:"em",explain:"Strong aside — em dash."},
+  {text:"I brought everything I needed ___ or so I thought.",answer:"em",explain:"Afterthought — em dash."},
+  {text:"Only one thing stood out ___ the ending.",answer:"em",explain:"Emphatic point — em dash."},
+  {text:"The experiment worked ___ surprisingly well.",answer:"em",explain:"Emphatic aside — em dash."},
+  {text:"She had one goal ___ to improve each day.",answer:"em",explain:"Em dash like a dramatic colon."},
+  {text:"One goal remained ___ win together.",answer:"em",explain:"Emphatic explanation — em dash."},
+  {text:"He knew the answer ___ eventually.",answer:"em",explain:"Afterthought — em dash."},
+  {text:"Don’t forget your form ___ seriously.",answer:"em",explain:"Emphasis aside — em dash."},
+  {text:"I tried to warn you ___ twice.",answer:"em",explain:"Strong aside — em dash."}
+];
+
+/* ===== Shop items ===== */
+var SHOP_ITEMS=[
+  /* Clothes */
+  {id:"hd_cap",cat:"clothes",slot:"head",name:"Baseball Cap",price:5,emoji:"🧢"},
+  {id:"hd_hat",cat:"clothes",slot:"head",name:"Top Hat",price:9,emoji:"🎩"},
+  {id:"hd_crown",cat:"clothes",slot:"head",name:"Crown",price:14,emoji:"👑"},
+  {id:"acc_sunglasses",cat:"clothes",slot:"accessory",name:"Sunglasses",price:8,emoji:"🕶️"},
+  {id:"acc_scarf",cat:"clothes",slot:"accessory",name:"Scarf",price:6,emoji:"🧣"},
+  {id:"acc_backpack",cat:"clothes",slot:"accessory",name:"Backpack",price:7,emoji:"🎒"},
+  {id:"top_tshirt",cat:"clothes",slot:"top",name:"T‑Shirt",price:6,emoji:"👕"},
+  {id:"top_vest",cat:"clothes",slot:"top",name:"Vest",price:7,emoji:"🦺"},
+  {id:"top_jacket",cat:"clothes",slot:"top",name:"Jacket",price:9,emoji:"🧥"},
+  {id:"top_football",cat:"clothes",slot:"top",name:"Football Shirt",price:8,emoji:"👕"},
+  {id:"top_dress",cat:"clothes",slot:"top",name:"Dress",price:10,emoji:"👗"},
+  {id:"bot_jeans",cat:"clothes",slot:"bottom",name:"Jeans",price:7,emoji:"👖"},
+  {id:"bot_shorts",cat:"clothes",slot:"bottom",name:"Shorts",price:6,emoji:"🩳"},
+  {id:"ft_trainers",cat:"clothes",slot:"feet",name:"Trainers",price:8,emoji:"👟"},
+  {id:"ft_boots",cat:"clothes",slot:"feet",name:"Boots",price:9,emoji:"🥾"},
+  {id:"ft_sandals",cat:"clothes",slot:"feet",name:"Sandals",price:6,emoji:"🩴"},
+  /* Pets */
+  {id:"pt_cat",cat:"pets",slot:"pet",name:"Cat",price:12,emoji:"🐱"},
+  {id:"pt_dog",cat:"pets",slot:"pet",name:"Dog",price:12,emoji:"🐶"},
+  {id:"pt_hamster",cat:"pets",slot:"pet",name:"Hamster",price:9,emoji:"🐹"},
+  {id:"pt_parrot",cat:"pets",slot:"pet",name:"Parrot",price:11,emoji:"🦜"},
+  {id:"pt_turtle",cat:"pets",slot:"pet",name:"Turtle",price:10,emoji:"🐢"},
+  /* Cars */
+  {id:"car_red",cat:"cars",slot:"car",name:"Red Hatchback",price:18,emoji:"🚗"},
+  {id:"car_blue",cat:"cars",slot:"car",name:"Blue SUV",price:20,emoji:"🚙"},
+  {id:"car_race",cat:"cars",slot:"car",name:"Racing Car",price:28,emoji:"🏎️"},
+  {id:"car_electric",cat:"cars",slot:"car",name:"Electric Mini",price:22,emoji:"🚘"},
+  /* Houses */
+  {id:"ho_cabin",cat:"houses",slot:"house",name:"Tiny Cabin",price:16,emoji:"🏚️"},
+  {id:"ho_cottage",cat:"houses",slot:"house",name:"Cosy Cottage",price:24,emoji:"🏠"},
+  {id:"ho_modern",cat:"houses",slot:"house",name:"Modern Home",price:32,emoji:"🏡"},
+  {id:"ho_mansion",cat:"houses",slot:"house",name:"Grand Mansion",price:45,emoji:"🏰"}
+];
+
+/* ===== State ===== */
+var LS_KEY="hyphenDashOneBlank_v1";
+var state={coins:0,order:[],index:0,answeredCurrent:false,tried:false,streak:0,
+  selectedCharacter:{emoji:null,hair:"#000000"},
+  inventory:[],equipped:{head:null,accessory:null,top:null,bottom:null,feet:null,pet:null,car:null,house:null}
+};
+
+/* ===== Helpers ===== */
+function makeOrder(len){var a=[],i;for(i=0;i<len;i++)a.push(i);return a;}
+function shuffle(arr){for(var i=arr.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=arr[i];arr[i]=arr[j];arr[j]=t;}}
+function findItemById(id){for(var i=0;i<SHOP_ITEMS.length;i++){if(SHOP_ITEMS[i].id===id)return SHOP_ITEMS[i];}return null;}
+function hasInventory(id){return state.inventory.indexOf(id)!==-1;}
+function saveState(){try{storage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
+function loadState(){
+  var raw=null,saved=null;try{raw=storage.getItem(LS_KEY);}catch(e){}
+  try{saved=raw?JSON.parse(raw):null;}catch(e){saved=null;}
+  if(saved&&typeof saved==="object"){
+    state.coins=+saved.coins||0;state.order=Array.isArray(saved.order)?saved.order.slice(0):makeOrder(QUESTIONS.length);
+    state.index=typeof saved.index==="number"?saved.index:0;state.inventory=Array.isArray(saved.inventory)?saved.inventory.slice(0):[];
+    state.equipped=(saved.equipped&&typeof saved.equipped==="object")?saved.equipped:state.equipped;
+    if(saved.selectedCharacter&&typeof saved.selectedCharacter==="object"){
+      state.selectedCharacter.emoji=saved.selectedCharacter.emoji||null;
+      state.selectedCharacter.hair=saved.selectedCharacter.hair||"#000000";
+    }
+    state.streak=+saved.streak||0;
+  }else{
+    state.order=makeOrder(QUESTIONS.length);shuffle(state.order);state.index=0;
+  }
+  if(!Array.isArray(state.order)||state.order.length!==QUESTIONS.length){state.order=makeOrder(QUESTIONS.length);shuffle(state.order);state.index=0;}
+  if(state.index<0)state.index=0;if(state.index>=QUESTIONS.length)state.index=QUESTIONS.length-1;
+}
+
+// --- Migration: remove old hoodie items if present ---
+function migrateState(){
+  var removed = false;
+  if(state.equipped && state.equipped.top && (state.equipped.top==="top_hoodie_blue" || state.equipped.top==="top_hoodie_red")){
+    state.equipped.top = null; removed = true;
+  }
+  if(Array.isArray(state.inventory)){
+    var filtered = [];
+    for(var i=0;i<state.inventory.length;i++){
+      var id = state.inventory[i];
+      if(id!=="top_hoodie_blue" && id!=="top_hoodie_red"){ filtered.push(id); } else { removed = true; }
+    }
+    state.inventory = filtered;
+  }
+  if(removed){ saveState(); }
+}
+
+
+/* ===== DOM refs ===== */
+var qNumEl=document.getElementById("qNum"),qTotalEl=document.getElementById("qTotal"),
+    qTextEl=document.getElementById("qText"),feedbackEl=document.getElementById("feedback"),
+    nextBtn=document.getElementById("nextBtn"),coinEl=document.getElementById("coinCount"),
+    streakEl=document.getElementById("streakCount"),progBar=document.getElementById("progBar");
+qTotalEl.textContent=QUESTIONS.length;
+
+/* ===== Character overlay ===== */
+var startOverlay=document.getElementById("charOverlay"),charGrid=document.getElementById("charGrid"),showCharBtn=document.getElementById("showChar");
+function pickCharacter(emoji,hairHex){
+  state.selectedCharacter.emoji=emoji;
+  state.selectedCharacter.hair=hairHex;
+  saveState();
+  startOverlay.style.display="none";
+  document.getElementById("shop").classList.add("hide");
+  document.getElementById("inventory").classList.add("hide");
+  document.getElementById("tutorial").classList.remove("hide");
+  goToQuizTab();
+  renderScene();renderQuestion();
+}
+function buildCharGrid(){
+  charGrid.innerHTML="";
+  var opts=[
+    // Boys
+    {emoji:"🧒🏻",name:"Kid A",desc:"Light + blond hair",hair:"#E6C36A"},
+    {emoji:"🧒🏽",name:"Kid B",desc:"Medium + brown hair",hair:"#6B4E2E"},
+    {emoji:"🧒🏿",name:"Kid C",desc:"Dark + black hair",hair:"#1E1E1E"},
+    // Girls
+    {emoji:"👧🏻",name:"Girl A",desc:"Light + blond hair",hair:"#E6C36A"},
+    {emoji:"👧🏽",name:"Girl B",desc:"Medium + brown hair",hair:"#6B4E2E"},
+    {emoji:"👧🏿",name:"Girl C",desc:"Dark + black hair",hair:"#1E1E1E"}
+  ];
+  for(var i=0;i<opts.length;i++){
+    (function(opt){
+      var card=document.createElement("div");card.className="char-card";
+      card.innerHTML='<div class="emoji">'+opt.emoji+'</div>'+
+                     '<div style="font-weight:900;margin-top:6px">'+opt.name+'</div>'+
+                     '<div style="color:#6b7a90;font-size:12px">'+opt.desc+'</div>';
+      card.addEventListener("click",function(){pickCharacter(opt.emoji,opt.hair);});
+      charGrid.appendChild(card);
+    })(opts[i]);
+  }
+}
+showCharBtn.addEventListener("click",function(){buildCharGrid();startOverlay.style.display="block";});
+
+/* ===== Quiz & streak ===== */
+function updateCoinUI(){coinEl.textContent=state.coins;}
+function updateStreakUI(){streakEl.textContent=state.streak;}
+function renderQuestion(){
+  if(state.index<0)state.index=0;if(state.index>=QUESTIONS.length)state.index=QUESTIONS.length;
+  feedbackEl.textContent="";feedbackEl.className="feedback";state.answeredCurrent=false;state.tried=false;
+  if(state.index>=state.order.length){
+    qTextEl.innerHTML="<strong>All questions completed!</strong> Tap Next to restart, or visit the Shop.";
+    qNumEl.textContent=QUESTIONS.length;progBar.style.width="100%";nextBtn.textContent="Restart";return;
+  }else{nextBtn.textContent="Next";}
+  var qIdx=state.order[state.index],q=QUESTIONS[qIdx];qNumEl.textContent=(state.index+1);
+  var pct=Math.round((state.index)/QUESTIONS.length*100);progBar.style.width=pct+"%";
+  qTextEl.innerHTML=q.text.replace(/___/g,'<span class="blank">&nbsp;</span>');
+  var btns=document.querySelectorAll(".answer-btn");for(var i=0;i<btns.length;i++){btns[i].classList.remove("correct","wrong");}
+}
+function explainSymbol(k){if(k==="hyphen")return"(Hyphen -)";if(k==="en")return"(En dash –)";if(k==="em")return"(Em dash —)";return"";}
+function shortHint(k){if(k==="hyphen")return"Hyphens connect words (well-known, part-time).";if(k==="en")return"En dashes show ranges/links (1999–2003, London–Edinburgh).";if(k==="em")return"Em dashes add a pause/aside — dramatic or explanatory.";return"";}
+function fillFirstBlankInQuestion(s){var b=qTextEl.querySelector(".blank");if(b){var strong=document.createElement("strong");strong.textContent=s;b.parentNode.replaceChild(strong,b);}}
+function handleAnswer(choice){
+  if(state.index>=state.order.length)return;
+  var qIdx=state.order[state.index],q=QUESTIONS[qIdx],chosen=choice,correct=q.answer;
+  var chosenBtn=document.querySelector('.answer-btn[data-choice="'+chosen+'"]');
+  var correctBtn=document.querySelector('.answer-btn[data-choice="'+correct+'"]');
+  if(!chosenBtn||!correctBtn) return;
+  if(chosen!==correct){
+    chosenBtn.classList.add("wrong");
+    feedbackEl.textContent="Not quite—try again. Hint: "+shortHint(q.answer);
+    feedbackEl.classList.add("bad");
+    state.answeredCurrent=true;state.streak=0;updateStreakUI();saveState();return;
+  }
+  chosenBtn.classList.add("correct");
+  if(!state.answeredCurrent){
+    state.streak+=1;var award=1,bonus=0;if(state.streak>=3){bonus=1;award+=1;}
+    state.coins+=award;updateCoinUI();updateStreakUI();
+    var msg="Correct! +"+award+" 🪙 ";if(bonus>0)msg+="(+1 streak bonus) ";msg+=explainSymbol(correct)+" "+q.explain;
+    feedbackEl.textContent=msg;feedbackEl.classList.add("good");
+  }else{
+    feedbackEl.textContent="Correct. "+explainSymbol(correct)+" "+q.explain;feedbackEl.classList.add("good");
+  }
+  fillFirstBlankInQuestion(SYMBOLS[correct].char);
+  state.answeredCurrent=true;saveState();
+}
+function advanceToNext(){
+  if(state.index>=state.order.length){state.order=makeOrder(QUESTIONS.length);shuffle(state.order);state.index=0;}
+  else{state.index+=1;}
+  saveState();renderQuestion();
+}
+
+/* ===== Scene ===== */
+var equipSummary=document.getElementById("equipSummary");
+var lay={house:document.getElementById("layHouse"),car:document.getElementById("layCar"),pet:document.getElementById("layPet"),
+         person:document.getElementById("layPerson"),hair:document.getElementById("layHair"),head:document.getElementById("layHead"),
+         accessory:document.getElementById("layAcc"),top:document.getElementById("layTop"),bottom:document.getElementById("layBottom"),feet:document.getElementById("layFeet")};
+
+function renderScene(){
+  lay.head.textContent="";lay.accessory.textContent="";lay.top.textContent="";lay.bottom.textContent="";lay.feet.textContent="";
+  lay.pet.textContent="";lay.car.textContent="";lay.house.textContent="";
+  var face = state.selectedCharacter.emoji || "🧒";
+  lay.person.textContent=face;
+  if(state.selectedCharacter.hair){lay.hair.style.display="block";lay.hair.style.background=state.selectedCharacter.hair;}
+  else{lay.hair.style.display="none";}
+  var slots=["head","accessory","top","bottom","feet","pet","car","house"];
+  for(var i=0;i<slots.length;i++){
+    var slot=slots[i],id=state.equipped[slot],it=id?findItemById(id):null;if(!it)continue;
+    if(slot==="house")lay.house.textContent=it.emoji;else if(slot==="car")lay.car.textContent=it.emoji;
+    else if(slot==="pet")lay.pet.textContent=it.emoji;else if(slot==="head")lay.head.textContent=it.emoji;
+    else if(slot==="accessory")lay.accessory.textContent=it.emoji;else if(slot==="top"){ lay.top.textContent = it.emoji; }
+    else if(slot==="bottom")lay.bottom.textContent=it.emoji;else if(slot==="feet")lay.feet.textContent=it.emoji;
+  }
+  function s(slot){var id=state.equipped[slot];if(!id)return"—";var it=findItemById(id);return it?(it.emoji+" "+it.name):"—";}
+  equipSummary.innerHTML="Headwear: "+s("head")+"<br>"+"Accessory: "+s("accessory")+"<br>"+"Top: "+s("top")+"<br>"+"Bottom: "+s("bottom")+"<br>"+"Feet: "+s("feet")+"<br>"+"Pet: "+s("pet")+"<br>"+"Car: "+s("car")+"<br>"+"House: "+s("house");
+}
+
+/* ===== Shop & Inventory ===== */
+var shopGrid=document.getElementById("shopGrid"),invList=document.getElementById("invList"),currentFilter="all";
+function renderShop(filter){if(typeof filter==="undefined") filter="all";shopGrid.innerHTML="";
+  for(var i=0;i<SHOP_ITEMS.length;i++){var it=SHOP_ITEMS[i];if(filter!=="all"&&it.cat!==filter)continue;var owned=hasInventory(it.id);
+    var card=document.createElement("div");card.className="item";
+    card.innerHTML='<div class="emoji">'+it.emoji+'</div><div class="name">'+it.name+'</div><div style="color:#6b7a90;font-size:12px">Category: '+it.cat+(it.cat==="clothes"?' • Slot: '+it.slot:'')+'</div><div class="price"><span class="emoji">🪙</span> '+it.price+'</div><button class="btn buy-btn" '+(owned?'disabled':'')+'>'+(owned?'Owned':'Buy')+'</button>';
+    (function(it,card){var btn=card.querySelector(".buy-btn");btn.addEventListener("click",function(){
+      if(hasInventory(it.id))return;if(state.coins<it.price){alert("Not enough coins yet!");return;}
+      state.coins-=it.price;state.inventory.push(it.id);updateCoinUI();saveState();renderShop(currentFilter);renderInventory();renderScene();
+    });})(it,card);
+    shopGrid.appendChild(card);
+  }
+}
+function showEquipped(slot){var id=state.equipped[slot];if(!id)return"—";var it=findItemById(id);return it?(it.emoji+" "+it.name):"—";}
+function renderInventory(){
+  invList.innerHTML="";
+  var equippedRow=document.createElement("div");equippedRow.className="inv-row";
+  equippedRow.innerHTML='<div><strong>Equipped</strong> (Kid: '+(state.selectedCharacter.emoji||"🧒")+')</div><div style="text-align:right">Head: '+showEquipped("head")+' &nbsp;|&nbsp; Acc: '+showEquipped("accessory")+' &nbsp;|&nbsp; Top: '+showEquipped("top")+' &nbsp;|&nbsp; Bottom: '+showEquipped("bottom")+' &nbsp;|&nbsp; Feet: '+showEquipped("feet")+' &nbsp;|&nbsp; Pet: '+showEquipped("pet")+' &nbsp;|&nbsp; Car: '+showEquipped("car")+' &nbsp;|&nbsp; House: '+showEquipped("house")+'</div>';
+  invList.appendChild(equippedRow);
+  if(state.inventory.length===0){var row=document.createElement("div");row.className="inv-row";row.innerHTML="<div>You haven't bought anything yet.</div><div></div>";invList.appendChild(row);return;}
+  for(var i=0;i<state.inventory.length;i++){
+    var id=state.inventory[i],it=findItemById(id);if(!it)continue;
+    var row=document.createElement("div");row.className="inv-row";
+    row.innerHTML='<div>'+it.emoji+' <strong>'+it.name+'</strong> <span style="color:#6b7a90">('+(it.cat+(it.cat==="clothes"?' • '+it.slot:''))+')</span></div><div><button class="btn secondary btn-equip">Equip/Set</button> <button class="btn secondary btn-unequip">Unequip</button></div>';
+    (function(it,row){var equipBtn=row.querySelector(".btn-equip"),unequipBtn=row.querySelector(".btn-unequip");
+      equipBtn.addEventListener("click",function(){var slot=it.slot||it.cat;if(slot==="pets")slot="pet";if(slot==="cars")slot="car";if(slot==="houses")slot="house";state.equipped[slot]=it.id;saveState();renderInventory();renderScene();});
+      unequipBtn.addEventListener("click",function(){var slot=it.slot||it.cat;if(slot==="pets")slot="pet";if(slot==="cars")slot="car";if(slot==="houses")slot="house";if(state.equipped[slot]===it.id)state.equipped[slot]=null;saveState();renderInventory();renderScene();});
+    })(it,row);
+    invList.appendChild(row);
+  }
+}
+
+/* ===== Tabs, Answers, Next ===== */
+var tabBtns=document.querySelectorAll(".tab-btn");
+for(var i=0;i<tabBtns.length;i++){tabBtns[i].addEventListener("click",function(){
+  var tab=this.getAttribute("data-tab");
+  if(!tab) return;
+  if(tab==="quiz"){document.getElementById("shop").classList.add("hide");document.getElementById("inventory").classList.add("hide");document.getElementById("tutorial").classList.remove("hide");}
+  else if(tab==="shop"){document.getElementById("shop").classList.remove("hide");document.getElementById("inventory").classList.add("hide");document.getElementById("tutorial").classList.add("hide");renderShop(currentFilter);}
+  else if(tab==="inventory"){document.getElementById("shop").classList.add("hide");document.getElementById("inventory").classList.remove("hide");document.getElementById("tutorial").classList.add("hide");renderInventory();}
+});}
+var filters=document.querySelectorAll(".filter");
+for(var i=0;i<filters.length;i++){filters[i].addEventListener("click",function(){for(var j=0;j<filters.length;j++){filters[j].classList.remove("active");}this.classList.add("active");currentFilter=this.getAttribute("data-cat");renderShop(currentFilter);});}
+var ansBtns=document.querySelectorAll(".answer-btn");
+for(var i=0;i<ansBtns.length;i++){ansBtns[i].addEventListener("click",function(){var choice=this.getAttribute("data-choice");handleAnswer(choice);});}
+nextBtn.addEventListener("click",function(){var done=state.answeredCurrent&&qTextEl.querySelector("strong");if(!done&&state.index<state.order.length){var ok=confirm("Skip this question? You won’t earn a coin and your streak resets.");if(!ok)return;state.streak=0;updateStreakUI();}advanceToNext();});
+document.getElementById("unequipAll").addEventListener("click",function(){var ok=confirm("Unequip everything? Purchases remain owned.");if(!ok)return;for(var k in state.equipped){if(state.equipped.hasOwnProperty(k))state.equipped[k]=null;}saveState();renderScene();});
+document.getElementById("resetOutfit").addEventListener("click",function(){
+  // Reset just the outfit: head, accessory, top, bottom, feet (keep pet/car/house, coins, progress)
+  var slots=["head","accessory","top","bottom","feet"];
+  for(var i=0;i<slots.length;i++){ state.equipped[slots[i]] = null; }
+  saveState();
+  renderInventory();
+  renderScene();
+});
+document.getElementById("resetScene").addEventListener("click",function(){
+  // Reset the whole scene: outfit + pet/car/house (coins and quiz progress unchanged)
+  var outfit=["head","accessory","top","bottom","feet"];
+  var props=["pet","car","house"];
+  for(var i=0;i<outfit.length;i++){ state.equipped[outfit[i]] = null; }
+  for(var j=0;j<props.length;j++){ state.equipped[props[j]] = null; }
+  saveState();
+  renderInventory();
+  renderScene();
+});
+
+
+document.getElementById("resetAll").addEventListener("click",function(){
+  var ok=confirm("Reset EVERYTHING? This clears coins, progress, purchases, outfits, pets/cars/houses, and your chosen character.");
+  if(!ok) return;
+  state.coins=0;
+  state.streak=0;
+  state.order=makeOrder(QUESTIONS.length); shuffle(state.order); state.index=0;
+  state.answeredCurrent=false; state.tried=false;
+  state.inventory=[];
+  for(var k in state.equipped){ if(state.equipped.hasOwnProperty(k)) state.equipped[k]=null; }
+  state.selectedCharacter.emoji=null;
+  state.selectedCharacter.hair="#000000";
+  saveState();
+  updateCoinUI(); updateStreakUI();
+  renderShop(currentFilter); renderInventory(); renderScene(); renderQuestion();
+  startOverlay.style.display="block";
+});
+
+document.getElementById("resetBtn").addEventListener("click",function(){var ok=confirm("Reset progress and coins? (Keeps purchases & outfits)");if(!ok)return;state.coins=0;state.streak=0;state.order=makeOrder(QUESTIONS.length);shuffle(state.order);state.index=0;state.answeredCurrent=false;state.tried=false;saveState();updateCoinUI();updateStreakUI();renderQuestion();});
+
+
+// === Helpers: force Quiz tab + character grid delegation ===
+function goToQuizTab(){
+  var tabBtns=document.querySelectorAll('.tab-btn');
+  for(var i=0;i<tabBtns.length;i++){tabBtns[i].classList.remove('active');}
+  var quizBtn=document.querySelector('.tab-btn[data-tab="quiz"]');
+  if(quizBtn){quizBtn.classList.add('active');}
+  document.getElementById('shop').classList.add('hide');
+  document.getElementById('inventory').classList.add('hide');
+  document.getElementById('tutorial').classList.remove('hide');
+  var quiz=document.getElementById('quiz');
+  if(quiz&&quiz.scrollIntoView){try{quiz.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}
+}
+
+function enableCharGridDelegation(){
+  var grid=document.getElementById('charGrid');
+  if(!grid) return;
+  grid.addEventListener('click',function(e){
+    var card=e.target && e.target.closest? e.target.closest('.char-card'): null;
+    if(!card) return;
+    var emEl=card.querySelector('.emoji');
+    if(!emEl) return;
+    var emoji=(emEl.textContent||'').trim();
+    var hair='#1E1E1E';
+    if(typeof pickCharacter==='function'){pickCharacter(emoji,hair);}
+  });
+}
+/* ===== Init ===== */
+loadState();
+migrateState();
+updateCoinUI();updateStreakUI();
+renderScene();renderQuestion();
+renderShop("all");renderInventory();
+buildCharGrid();
+enableCharGridDelegation();
+if(!state.selectedCharacter.emoji){startOverlay.style.display="block";}else{startOverlay.style.display="none";}
+</script>
+</body>
+</html>
